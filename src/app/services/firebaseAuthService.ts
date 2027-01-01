@@ -20,6 +20,24 @@ export interface FirebaseIdentity {
   provider: string;
 }
 
+type ServiceAccountCredentials = {
+  project_id: string;
+  client_email: string;
+  private_key: string;
+};
+
+/**
+ * Parses the service-account JSON. The parser's own error quotes part of its input,
+ * which would put credential material in the startup log, so it is replaced.
+ */
+function parseCredentialsJson(credentialsJson: string): ServiceAccountCredentials {
+  try {
+    return JSON.parse(credentialsJson) as ServiceAccountCredentials;
+  } catch {
+    throw new Error("FIREBASE_CREDENTIALS_JSON is not valid JSON");
+  }
+}
+
 /** Handles Firebase ID-token verification and dev-mode bypass. */
 export class FirebaseAuthService {
   private firebaseApp: App | null = null;
@@ -115,11 +133,7 @@ export class FirebaseAuthService {
     try {
       const credentialsJson = this.config.FIREBASE_CREDENTIALS_JSON;
       if (credentialsJson) {
-        const parsed = JSON.parse(credentialsJson) as {
-          project_id: string;
-          client_email: string;
-          private_key: string;
-        };
+        const parsed = parseCredentialsJson(credentialsJson);
 
         return initializeApp({
           credential: cert({

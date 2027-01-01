@@ -76,6 +76,22 @@ describe("FirebaseAuthService", () => {
     );
   });
 
+  it("does not quote the credential JSON in the startup error", async () => {
+    const { FirebaseAuthService } = await import("../app/services/firebaseAuthService.js");
+
+    let message = "";
+    try {
+      new FirebaseAuthService(
+        baseConfig({ FIREBASE_STRICT_AUTH: true, FIREBASE_CREDENTIALS_JSON: "sensitive-value-not-json" })
+      );
+    } catch (error) {
+      message = (error as Error).message;
+    }
+
+    expect(message).toBe("FIREBASE_CREDENTIALS_JSON is not valid JSON");
+    expect(initializeAppMock).not.toHaveBeenCalled();
+  });
+
   it("reuses an already initialized Firebase app", async () => {
     const existingApp = { name: "existing-app" } as unknown as App;
     getAppsMock.mockReturnValue([existingApp]);
